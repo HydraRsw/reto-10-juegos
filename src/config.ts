@@ -25,3 +25,9 @@ export const FIREBASE: FirebaseOptions = {
   projectId: "reto10juegos",
   appId: '1:553389274446:web:2eacef854ea45d2e5cda1f',
 };
+
+/**
+ * Clave gratuita de https://rawg.io/apidocs para buscar juegos. Es visible en
+ * la página: solo sirve para consultar RAWG. Vacía, se usa solo la lista propia.
+ */
+export const RAWG_KEY = '6ea2465f910b4be0b83106d6f9f877d7';

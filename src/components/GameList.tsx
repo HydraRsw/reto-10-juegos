@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
-import { CHALLENGE } from '../config';
+import { CHALLENGE, RAWG_KEY } from '../config';
 import { CATALOG } from '../data/catalog';
 import { STATUS_LABEL, gameId, normalize, shelfOf } from '../domain/challenge';
 import type { ChallengeData, Entry, Game, Slot, Status } from '../domain/types';
+import { useGameSearch } from '../hooks/useGameSearch';
+import type { FoundGame } from '../search/rawg';
 
 interface Props {
   data: ChallengeData;
@@ -38,16 +40,26 @@ export function GameList({ data, me, nameOf, locked, busy, onOpen, onTake, onAdd
 
   const text = query.trim();
   const newId = text ? gameId(text) : '';
-  const canCreate = !locked && text && !games.some((g) => g.id === newId);
   const full = shelfOf(data.entries, me).length >= CHALLENGE.goal;
 
-  const shown = games.filter((g) => {
+  // RAWG solo aporta juegos nuevos con «Todos» o «Sin elegir»: lo demás ya está en las repisas.
+  const wide = filter === 'all' || filter === 'free';
+  const { state, found } = useGameSearch(wide && !locked ? text : '');
+  const details = new Map(found.map((g) => [g.id, g]));
+  const canCreate =
+    !locked && text && state !== 'loading' && !details.has(newId) && !games.some((g) => g.id === newId);
+
+  const local = games.filter((g) => {
     const taken = byGame.get(g.id) ?? [];
     if (text && !normalize(g.title).includes(normalize(text))) return false;
     if (filter === 'all') return true;
     if (filter === 'free') return taken.length === 0;
     return taken.some((e) => !e.voided && e.status === filter);
   });
+
+  const localIds = new Set(games.map((g) => g.id));
+  const extra = found.filter((g) => !localIds.has(g.id));
+  const total = local.length + extra.length;
 
   return (
     <main className="band">
@@ -70,7 +82,9 @@ export function GameList({ data, me, nameOf, locked, busy, onOpen, onTake, onAdd
         </label>
       </div>
       <p className="hint" role="status">
-        {shown.length ? `${shown.length} ${shown.length === 1 ? 'juego' : 'juegos'}.` : 'No hay juegos con ese filtro.'}
+        {total ? `${total} ${total === 1 ? 'juego' : 'juegos'}.` : state === 'loading' ? '' : 'No hay juegos con ese filtro.'}
+        {state === 'loading' && ' Buscando más…'}
+        {state === 'failed' && ' No se pudo buscar en RAWG: solo ves la lista propia.'}
         {full && !locked && ' Tu repisa está llena: quita un juego para cambiarlo por otro.'}
       </p>
       {canCreate && (
@@ -79,13 +93,20 @@ export function GameList({ data, me, nameOf, locked, busy, onOpen, onTake, onAdd
         </button>
       )}
       <ul className="games">
-        {shown.map((g) => {
+        {[...local, ...extra].map((g) => {
+          const info: FoundGame | undefined = details.get(g.id);
           const taken = byGame.get(g.id) ?? [];
           const mine = taken.find((e) => e.player === me);
           return (
             <li key={g.id}>
               <div>
                 <strong>{g.title}</strong>
+                {info && (info.detail || info.metacritic !== null) && (
+                  <small>
+                    {info.detail}
+                    {info.metacritic !== null && <b className="score">Metacritic {info.metacritic}</b>}
+                  </small>
+                )}
                 {taken.map((e) => (
                   <small key={e.id}>{nameOf(e.player)}: {e.voided ? 'anulado' : STATUS_LABEL[e.status].toLowerCase()}</small>
                 ))}
@@ -102,6 +123,11 @@ export function GameList({ data, me, nameOf, locked, busy, onOpen, onTake, onAdd
           );
         })}
       </ul>
+      {RAWG_KEY && (
+        <p className="hint credit">
+          Búsqueda, años y notas: <a href="https://rawg.io/">RAWG</a>.
+        </p>
+      )}
     </main>
   );
 }

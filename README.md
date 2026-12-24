@@ -35,6 +35,10 @@ Desde ahí, cada cambio en `main` prueba, compila y publica solo.
 
 Abran la página y creen los tres usuarios **cuanto antes**: los lugares son de los primeros tres que se registren.
 
+## Búsqueda de juegos
+
+El buscador consulta [RAWG](https://rawg.io/apidocs) (más de 500.000 juegos, gratis para uso personal, 20.000 consultas al mes). Sus condiciones piden conservar el enlace a RAWG que aparece bajo la lista. La clave está en `src/config.ts`; si RAWG falla o la clave está vacía, se sigue usando `src/data/catalog.ts`.
+
 ## Desarrollo
 
 Requiere Node 24.12 o superior.
@@ -52,6 +56,7 @@ npm run build
 | `src/config.ts` | Fechas, meta, lugares y datos de Firebase |
 | `src/domain` | Lógica del reto, sin interfaz ni servidor |
 | `src/data/catalog.ts` | Lista inicial de juegos |
+| `src/search` | Búsqueda de juegos en RAWG |
 | `src/backend` | Contrato con el servidor, versión Firebase y versión demo |
 | `src/components` | Interfaz |
 | `firestore.rules` | Permisos y cierre que aplica el servidor |
