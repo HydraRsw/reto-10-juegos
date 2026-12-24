@@ -20,19 +20,21 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   onSnapshot,
   runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
+  writeBatch,
   type QuerySnapshot,
   type Timestamp,
 } from 'firebase/firestore';
 import { CHALLENGE } from '../config';
-import { entryId } from '../domain/challenge';
+import { entryId, normalize } from '../domain/challenge';
 import type { ChallengeData, CustomGame, Entry, Player, Session, Slot } from '../domain/types';
-import { FULL, UserError, type Backend } from './types';
+import { FULL, NAME_TAKEN, UserError, type Backend } from './types';
 import { loginKey } from './username';
 
 /**
@@ -40,6 +42,8 @@ import { loginKey } from './username';
  * con el nombre de usuario. Nunca se le envía nada.
  */
 const toEmail = (username: string) => `${loginKey(username)}@reto10.local`;
+
+const WRONG = new Set(['auth/invalid-credential', 'auth/user-not-found', 'auth/wrong-password']);
 
 const millis = (t: Timestamp | null | undefined) => t?.toMillis() ?? Date.now();
 
@@ -93,6 +97,18 @@ export function createFirebaseBackend(options: FirebaseOptions): Backend {
     });
   }
 
+  /**
+   * El correo interno de una cuenta no se puede cambiar. Al renombrar se guarda
+   * en `logins` que el nombre nuevo entra a la cuenta original.
+   */
+  async function originalLogin(key: string): Promise<string | null> {
+    try {
+      return (await getDoc(doc(db, 'logins', key))).data()?.login ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   const persist = (remember: boolean) =>
     setPersistence(auth, remember ? browserLocalPersistence : browserSessionPersistence);
 
@@ -108,13 +124,20 @@ export function createFirebaseBackend(options: FirebaseOptions): Backend {
     async login(username, password, remember) {
       const email = toEmail(username);
       await persist(remember);
-      await signInWithEmailAndPassword(auth, email, password);
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (error) {
+        const login = WRONG.has((error as { code?: string }).code ?? '') && (await originalLogin(loginKey(username)));
+        if (!login) throw error;
+        await signInWithEmailAndPassword(auth, toEmail(login), password);
+      }
       await refresh(); // así un fallo al leer el lugar llega al formulario
     },
 
     async register(username, password, remember) {
       const email = toEmail(username);
       const name = username.trim();
+      if (await originalLogin(loginKey(username))) throw new UserError(NAME_TAKEN);
       registering = true;
       try {
         await persist(remember);
@@ -140,6 +163,28 @@ export function createFirebaseBackend(options: FirebaseOptions): Backend {
     },
 
     logout: () => signOut(auth),
+
+    async rename(name) {
+      const user = auth.currentUser;
+      const slot = session?.slot;
+      if (!user?.email || !slot) throw new UserError('Inicia sesión otra vez.');
+      const next = loginKey(name);
+      const original = user.email.split('@')[0];
+      const seats = (await getDocs(collection(db, 'slots'))).docs;
+      const current = normalize(seats.find((s) => s.id === slot)!.data().name);
+      const taken = seats.some((s) => s.id !== slot && normalize(s.data().name) === next);
+      if (taken || (next !== current && next !== original && (await originalLogin(next)))) throw new UserError(NAME_TAKEN);
+
+      const batch = writeBatch(db);
+      batch.update(doc(db, 'slots', slot), { name: name.trim() });
+      if (next !== current) {
+        if (next !== original) batch.set(doc(db, 'logins', next), { login: original });
+        if (current !== original) batch.delete(doc(db, 'logins', current));
+      }
+      await batch.commit();
+      await updateProfile(user, { displayName: name.trim() });
+      await refresh();
+    },
 
     async changePassword(current, next) {
       const user = auth.currentUser;

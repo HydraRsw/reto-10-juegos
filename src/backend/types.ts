@@ -13,6 +13,8 @@ export interface Backend {
   register(username: string, password: string, remember: boolean): Promise<void>;
   claimSlot(): Promise<void>;
   logout(): Promise<void>;
+  /** Cambia el nombre visible, que también sirve para entrar. */
+  rename(name: string): Promise<void>;
   changePassword(current: string, next: string): Promise<void>;
 
   watch(next: (data: ChallengeData) => void, fail: (error: unknown) => void): () => void;
@@ -25,7 +27,9 @@ export interface Backend {
   removeGame(id: string): Promise<void>;
 }
 
+export const NAME_TAKEN = 'Ese nombre ya está en uso.';
+
 /** Error cuyo mensaje se puede mostrar tal cual. */
 export class UserError extends Error {}
 
-export const FULL = 'Ya están ocupados los tres lugares del reto.';
+export const FULL = 'Ya están ocupados todos los lugares del reto.';

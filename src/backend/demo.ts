@@ -1,7 +1,7 @@
 import { CHALLENGE } from '../config';
 import { entryId, normalize, phaseAt } from '../domain/challenge';
-import type { ChallengeData, Session, Slot } from '../domain/types';
-import { FULL, UserError, type Backend } from './types';
+import type { ChallengeData, Session } from '../domain/types';
+import { FULL, NAME_TAKEN, UserError, type Backend } from './types';
 import { loginKey } from './username';
 
 /**
@@ -70,7 +70,7 @@ export function createDemoBackend(): Backend {
       const key = loginKey(username);
       const { players } = load();
       if (players.some((p) => normalize(p.name) === key)) throw new UserError('Ese usuario ya existe.');
-      const slot = CHALLENGE.slots.find((s) => !players.some((p) => p.slot === s)) as Slot | undefined;
+      const slot = CHALLENGE.slots.find((s) => !players.some((p) => p.slot === s));
       if (!slot) throw new UserError(FULL);
       await change((d) => void d.players.push({ slot, name: username.trim() }));
       enter(username.trim());
@@ -80,6 +80,15 @@ export function createDemoBackend(): Backend {
     },
     async logout() {
       enter(null);
+    },
+    async rename(name) {
+      const key = loginKey(name);
+      const slot = session()?.slot;
+      await change((d) => {
+        if (d.players.some((p) => p.slot !== slot && normalize(p.name) === key)) throw new UserError(NAME_TAKEN);
+        d.players = d.players.map((p) => (p.slot === slot ? { ...p, name: name.trim() } : p));
+      });
+      enter(name.trim());
     },
     async changePassword() {
       throw new UserError('En la demostración no hay contraseñas.');

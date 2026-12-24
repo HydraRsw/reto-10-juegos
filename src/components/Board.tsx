@@ -8,8 +8,9 @@ import { useAction } from '../hooks/useAction';
 import { useNow } from '../hooks/useNow';
 import { AccountDialog } from './AccountDialog';
 import { EntryDialog } from './EntryDialog';
+import { Floaters } from './Floaters';
 import { GameList } from './GameList';
-import { Shelf } from './Shelf';
+import { Shelf, focusSearch } from './Shelf';
 import { VoidedList } from './VoidedList';
 
 function headline(now: number): string {
@@ -52,18 +53,25 @@ export function Board({ backend, me }: { backend: Backend; me: Slot }) {
   const shelves = data.players.map((player) => ({ player, shelf: shelfOf(data.entries, player.slot) }));
   const best = Math.max(0, ...shelves.map((s) => countDone(s.shelf)));
   const winners = shelves.filter((s) => best > 0 && countDone(s.shelf) === best).map((s) => s.player.name);
+  const mine = shelves.find((s) => s.player.slot === me);
+  const others = shelves
+    .filter((s) => s !== mine)
+    .sort((a, b) => countDone(b.shelf) - countDone(a.shelf) || a.player.name.localeCompare(b.player.name, 'es'));
+  const free = CHALLENGE.slots.length - data.players.length;
   const entry = data.entries.find((e) => e.id === openId);
 
   return (
     <>
       <header className="wall band">
+        <Floaters />
         <div className="head">
           <div>
             <h1>{CHALLENGE.title}</h1>
             <p>{headline(now)}</p>
           </div>
           <div className="user">
-            <button onClick={() => setAccount(true)}>{nameOf(me)}</button>
+            <button onClick={focusSearch}>Buscar juegos</button>
+            <button onClick={() => setAccount(true)}>{nameOf(me)} · Editar</button>
             <button onClick={() => run(() => backend.logout())}>Salir</button>
           </div>
         </div>
@@ -74,14 +82,13 @@ export function Board({ backend, me }: { backend: Backend; me: Slot }) {
             {best === 1 ? 'juego completado' : 'juegos completados'}.
           </p>
         )}
-        {shelves.map(({ player, shelf }) => (
-          <Shelf key={player.slot} player={player} shelf={shelf} canAdd={player.slot === me && !closed} onOpen={setOpenId} />
-        ))}
-        {data.players.length < CHALLENGE.slots.length && (
-          <p className="missing">
-            {CHALLENGE.slots.length - data.players.length === 1 ? 'Falta 1 jugador' : `Faltan ${CHALLENGE.slots.length - data.players.length} jugadores`} por crear su usuario.
-          </p>
-        )}
+        {mine && <Shelf player={mine.player} shelf={mine.shelf} canAdd={!closed} onOpen={setOpenId} />}
+        <div className="others">
+          {others.map(({ player, shelf }) => (
+            <Shelf key={player.slot} player={player} shelf={shelf} canAdd={false} onOpen={setOpenId} />
+          ))}
+        </div>
+        {free > 0 && !closed && <p className="missing">{free === 1 ? 'Queda 1 cupo libre.' : `Quedan ${free} cupos libres.`}</p>}
       </header>
 
       <GameList data={data} me={me} nameOf={nameOf} locked={closed} busy={busy} onOpen={setOpenId}

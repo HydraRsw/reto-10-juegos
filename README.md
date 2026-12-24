@@ -1,6 +1,6 @@
 # Reto 10 juegos 2027
 
-Web para que tres amigos lleven la cuenta de un reto: completar 10 juegos distintos durante 2027.
+Web para que hasta 13 amigos lleven la cuenta de un reto: completar 10 juegos distintos durante 2027.
 
 - Cada jugador entra con usuario y contraseña propios. No hace falta correo ni otra cuenta.
 - Los juegos se marcan como **Por jugar**, **Jugando** o **Completado**, y se pueden cambiar todo el año.
@@ -33,7 +33,7 @@ Desde ahí, cada cambio en `main` prueba, compila y publica solo.
 
 ### 3. Usuarios
 
-Abran la página y creen los tres usuarios **cuanto antes**: los lugares son de los primeros tres que se registren.
+Abran la página y creen sus usuarios **cuanto antes**: los lugares son de los primeros 13 que se registren. Cada uno puede cambiar su nombre después, tocándolo arriba en la página; el nuevo también sirve para entrar.
 
 ## Búsqueda de juegos
 
@@ -63,13 +63,13 @@ npm run build
 | `src/components` | Interfaz |
 | `firestore.rules` | Permisos y cierre que aplica el servidor |
 
-Las fechas y los tres lugares están en `src/config.ts` **y** en `firestore.rules`. Cambia los dos y vuelve a publicar las reglas en Firebase.
+Las fechas y los 13 lugares están en `src/config.ts` **y** en `firestore.rules`. Cambia los dos y vuelve a publicar las reglas en Firebase.
 
 ## Problemas comunes
 
 **Alguien olvidó su contraseña.** No se recupera por correo. En la consola de Firebase:
-1. En **Authentication**, borra su usuario (aparece como `nombre@reto10.local`).
-2. En **Firestore > slots**, borra su lugar (`p1`, `p2` o `p3`).
+1. En **Authentication**, borra su usuario (aparece como `nombre@reto10.local`, con el nombre que usó al registrarse).
+2. En **Firestore > slots**, borra su lugar (de `p1` a `p13`).
 3. Que cree su usuario otra vez. Toma el lugar libre y conserva sus juegos.
 
 **Un desconocido ocupó un lugar.** Haz lo mismo con su usuario.

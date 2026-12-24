@@ -1,4 +1,4 @@
-export type Slot = 'p1' | 'p2' | 'p3';
+export type Slot = `p${number}`;
 export type Status = 'todo' | 'playing' | 'done';
 
 export interface Player {
@@ -51,6 +51,6 @@ export interface ChallengeData {
 
 export interface Session {
   username: string;
-  /** null: la cuenta existe pero no ocupa ninguno de los tres lugares. */
+  /** null: la cuenta existe pero no ocupa ninguno de los lugares. */
   slot: Slot | null;
 }

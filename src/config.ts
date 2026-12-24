@@ -1,4 +1,5 @@
 import type { FirebaseOptions } from 'firebase/app';
+import type { Slot } from './domain/types';
 
 /**
  * Reglas del reto. Si cambias fechas o cupos, cambia también `firestore.rules`:
@@ -8,7 +9,8 @@ export const CHALLENGE = {
   title: 'Reto 10 juegos 2027',
   year: 2027,
   goal: 10,
-  slots: ['p1', 'p2', 'p3'],
+  /** 13 lugares: p1 a p13. */
+  slots: Array.from({ length: 13 }, (_, i): Slot => `p${i + 1}`),
   timeZone: 'America/Bogota',
   startsAt: Date.parse('2027-01-01T00:00:00-05:00'),
   closesAt: Date.parse('2028-01-01T00:00:00-05:00'),

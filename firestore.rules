@@ -9,6 +9,14 @@ service cloud.firestore {
     function started() { return request.time >= timestamp.value(1798779600000); }
     function open() { return request.time < timestamp.value(1830315600000); }
 
+    function validSlot(slot) {
+      return slot in
+        ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p9', 'p10', 'p11', 'p12', 'p13'];
+    }
+    function validName(name) {
+      return name is string && name.size() >= 3 && name.size() <= 20;
+    }
+
     function signedIn() { return request.auth != null; }
     function mySlot() {
       return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.slot;
@@ -19,18 +27,32 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/slots/$(mySlot())).data.uid == request.auth.uid;
     }
 
-    // Los tres lugares. Lugar y miembro se crean juntos, uno por cuenta.
-    // Nadie puede cambiarlos ni borrarlos desde la página.
+    // Los 13 lugares. Lugar y miembro se crean juntos, uno por cuenta.
+    // Después cada quien solo puede cambiar su nombre.
     match /slots/{slot} {
       allow read: if signedIn();
       allow create: if signedIn() && open()
-        && slot in ['p1', 'p2', 'p3']
+        && validSlot(slot)
         && request.resource.data.keys().hasOnly(['uid', 'name'])
         && request.resource.data.uid == request.auth.uid
-        && request.resource.data.name is string
-        && request.resource.data.name.size() >= 3
-        && request.resource.data.name.size() <= 20
+        && validName(request.resource.data.name)
         && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.slot == slot;
+      allow update: if isPlayer() && open()
+        && slot == mySlot()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        && validName(request.resource.data.name);
+    }
+
+    // Nombre nuevo -> usuario original, para poder entrar tras renombrarse.
+    // Se lee antes de iniciar sesión, pero no se puede listar.
+    match /logins/{name} {
+      function mine(d) { return request.auth.token.email == d.login + '@reto10.local'; }
+      allow get: if true;
+      allow create: if isPlayer() && open()
+        && name.matches('[a-z0-9._-]{3,20}')
+        && request.resource.data.keys().hasOnly(['login'])
+        && mine(request.resource.data);
+      allow delete: if isPlayer() && open() && mine(resource.data);
     }
     match /members/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
@@ -38,7 +60,7 @@ service cloud.firestore {
         return signedIn() && open()
           && request.auth.uid == uid
           && request.resource.data.keys().hasOnly(['slot'])
-          && request.resource.data.slot in ['p1', 'p2', 'p3']
+          && validSlot(request.resource.data.slot)
           && !exists(/databases/$(database)/documents/slots/$(request.resource.data.slot))
           && getAfter(/databases/$(database)/documents/slots/$(request.resource.data.slot)).data.uid == uid;
       }

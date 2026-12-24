@@ -4,7 +4,7 @@ import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, writeBatch,
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
 
 let env: RulesTestEnvironment;
-const as = (uid: string) => env.authenticatedContext(uid).firestore() as unknown as Firestore;
+const as = (uid: string) => env.authenticatedContext(uid, { email: `${uid}@reto10.local` }).firestore() as unknown as Firestore;
 const entry = (player: string, game: string) => ({
   player, game, title: game, status: 'todo', finishedOn: '', note: '', voided: null, createdAt: serverTimestamp(),
 });
@@ -33,10 +33,26 @@ beforeEach(async () => {
 describe('lugares', () => {
   it('no se puede tomar un lugar ocupado, uno extra ni un segundo', async () => {
     await assertFails(join('eva', 'p1'));
-    await assertFails(join('eva', 'p4'));
+    await assertFails(join('eva', 'p14'));
     await assertFails(join('ana', 'p3'));
     await assertSucceeds(join('caro', 'p3'));
     await assertFails(join('eva', 'p3'));
+    await assertSucceeds(join('eva', 'p13'));
+  });
+  it('cada uno cambia solo su nombre y su forma de entrar', async () => {
+    const ana = as('ana');
+    await assertSucceeds(updateDoc(doc(ana, 'slots/p1'), { name: 'Anita' }));
+    await assertFails(updateDoc(doc(ana, 'slots/p1'), { name: 'A' }));
+    await assertFails(updateDoc(doc(ana, 'slots/p1'), { uid: 'beto' }));
+    await assertFails(updateDoc(doc(ana, 'slots/p2'), { name: 'Hackeado' }));
+    await assertSucceeds(setDoc(doc(ana, 'logins/anita'), { login: 'ana' }));
+    await assertFails(setDoc(doc(ana, 'logins/otro'), { login: 'beto' }));
+    await assertFails(setDoc(doc(as('beto'), 'logins/anita'), { login: 'beto' }));
+    await assertFails(deleteDoc(doc(as('beto'), 'logins/anita')));
+    const visitor = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    await assertSucceeds(getDoc(doc(visitor, 'logins/anita')));
+    await assertFails(getDoc(doc(visitor, 'slots/p1')));
+    await assertSucceeds(deleteDoc(doc(ana, 'logins/anita')));
   });
   it('quien no juega no lee nada', async () => {
     await assertFails(getDoc(doc(as('eva'), 'entries/p1-hades')));

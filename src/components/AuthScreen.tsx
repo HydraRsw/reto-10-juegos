@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import type { Backend } from '../backend/types';
 import { CHALLENGE } from '../config';
 import { useAction } from '../hooks/useAction';
+import { Floaters } from './Floaters';
 
 export function AuthScreen({ backend }: { backend: Backend }) {
   const [creating, setCreating] = useState(false);
@@ -21,6 +22,7 @@ export function AuthScreen({ backend }: { backend: Backend }) {
 
   return (
     <main className="auth wall">
+      <Floaters />
       <h1>{CHALLENGE.title}</h1>
       <div className="deco" aria-hidden="true">
         {['done', 'done', 'done', 'playing', 'todo', 'todo'].map((s, i) => (
@@ -53,7 +55,7 @@ export function AuthScreen({ backend }: { backend: Backend }) {
         <button type="button" className="link" onClick={() => { setCreating(!creating); setError(''); }}>
           {creating ? 'Ya tengo usuario' : 'Crear usuario'}
         </button>
-        {creating && <p className="hint">Solo hay tres lugares. Guarda bien la contraseña: no se recupera por correo.</p>}
+        {creating && <p className="hint">Hay {CHALLENGE.slots.length} lugares en total. Guarda bien la contraseña: no se recupera por correo.</p>}
       </form>
     </main>
   );
