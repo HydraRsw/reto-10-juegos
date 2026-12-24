@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { CHALLENGE } from '../config';
 import { STATUS_LABEL, countDone, hash } from '../domain/challenge';
 import type { Entry, Player } from '../domain/types';
+import { Cover } from './Cover';
 
 interface Props {
   player: Player;
@@ -36,6 +37,7 @@ export function Shelf({ player, shelf, canAdd, onOpen }: Props) {
           return (
             <button key={e.id} className={`spine ${e.status} c${h % 8}`} style={{ height: `${80 + (h % 5) * 5}%` } as CSSProperties}
               title={e.title} aria-label={`${e.title}, ${STATUS_LABEL[e.status]}`} onClick={() => onOpen(e.id)}>
+              <Cover id={e.game} title={e.title} />
               <span>{e.title}</span>
             </button>
           );

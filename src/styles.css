@@ -67,6 +67,19 @@ label { display: grid; gap: 4px; font-weight: 500; }
 .c0 { --c: #ffd23f } .c1 { --c: #ff7d6b } .c2 { --c: #7fe0c8 } .c3 { --c: #fff }
 .c4 { --c: #ffa9d6 } .c5 { --c: #ffab4a } .c6 { --c: #a8d8ff } .c7 { --c: #d3bcff }
 
+/* Imágenes. En la repisa: por jugar en gris, jugando con borde, completado a todo color. */
+.cover { display: block; overflow: hidden; }
+.cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.spine { position: relative; overflow: hidden; }
+.spine .cover { position: absolute; inset: 0; }
+.spine .cover:has(img)::after { content: ''; position: absolute; inset: 0; background: rgb(8 12 40 / .42); }
+.spine .cover + span { position: relative; }
+.spine:has(img) { color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / .9); }
+.spine.todo img { filter: grayscale(1); opacity: .5; }
+.spine.playing:has(img) { border: 3px solid var(--hot); }
+.games .cover { flex: none; width: 72px; height: 48px; border-radius: 6px; background: var(--line); }
+dialog .cover:has(img) { margin-top: 14px; aspect-ratio: 16 / 9; border-radius: 10px; }
+
 /* Lista */
 .filters { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 12px; margin: 16px 0 6px; }
 .create { margin: 12px 0; overflow-wrap: anywhere; }

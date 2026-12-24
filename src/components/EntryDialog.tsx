@@ -5,6 +5,7 @@ import { STATUS_LABEL, dateKey, phaseAt, validateEdit } from '../domain/challeng
 import type { Entry, Slot, Status } from '../domain/types';
 import { useAction } from '../hooks/useAction';
 import { useNow } from '../hooks/useNow';
+import { Cover } from './Cover';
 import { Modal } from './Modal';
 import { longDate } from './format';
 
@@ -23,6 +24,7 @@ export function EntryDialog(props: Props) {
 
   return (
     <Modal title={entry.title} onClose={onClose}>
+      <Cover id={entry.game} title={entry.title} />
       {entry.voided ? (
         <p>De {nameOf(entry.player)}. Anulado por {nameOf(entry.voided.by)}: {entry.voided.reason}</p>
       ) : (

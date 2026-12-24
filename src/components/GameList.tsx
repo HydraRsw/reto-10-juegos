@@ -5,6 +5,7 @@ import { STATUS_LABEL, gameId, normalize, shelfOf } from '../domain/challenge';
 import type { ChallengeData, Entry, Game, Slot, Status } from '../domain/types';
 import { useGameSearch } from '../hooks/useGameSearch';
 import type { FoundGame } from '../search/rawg';
+import { Cover } from './Cover';
 
 interface Props {
   data: ChallengeData;
@@ -99,6 +100,7 @@ export function GameList({ data, me, nameOf, locked, busy, onOpen, onTake, onAdd
           const mine = taken.find((e) => e.player === me);
           return (
             <li key={g.id}>
+              <Cover id={g.id} title={g.title} />
               <div>
                 <strong>{g.title}</strong>
                 {info && (info.detail || info.metacritic !== null) && (
@@ -125,7 +127,7 @@ export function GameList({ data, me, nameOf, locked, busy, onOpen, onTake, onAdd
       </ul>
       {RAWG_KEY && (
         <p className="hint credit">
-          Búsqueda, años y notas: <a href="https://rawg.io/">RAWG</a>.
+          Búsqueda, imágenes, años y notas: <a href="https://rawg.io/">RAWG</a>.
         </p>
       )}
     </main>

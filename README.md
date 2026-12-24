@@ -39,6 +39,8 @@ Abran la página y creen los tres usuarios **cuanto antes**: los lugares son de 
 
 El buscador consulta [RAWG](https://rawg.io/apidocs) (más de 500.000 juegos, gratis para uso personal, 20.000 consultas al mes). Sus condiciones piden conservar el enlace a RAWG que aparece bajo la lista. La clave está en `src/config.ts`; si RAWG falla o la clave está vacía, se sigue usando `src/data/catalog.ts`.
 
+Las imágenes también salen de RAWG, que ofrece arte del juego en horizontal y no la carátula de la caja. Se piden solo al verse en pantalla y cada navegador recuerda su dirección. Si un título en español muestra otra imagen, agrega su nombre en inglés en `src/data/coverNames.ts`.
+
 ## Desarrollo
 
 Requiere Node 24.12 o superior.

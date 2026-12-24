@@ -1,6 +1,7 @@
 import { RAWG_KEY } from '../config';
 import { gameId, normalize } from '../domain/challenge';
 import type { Game } from '../domain/types';
+import { rememberCovers } from './covers';
 
 /** Lo que se usa de cada resultado de RAWG. */
 export interface RawgGame {
@@ -9,6 +10,7 @@ export interface RawgGame {
   metacritic: number | null;
   /** Cuántas personas lo tienen en su biblioteca: sirve como popularidad. */
   added: number;
+  background_image?: string | null;
   parent_platforms?: { platform: { name: string } }[] | null;
 }
 
@@ -46,16 +48,22 @@ export function rank(results: RawgGame[], query: string): FoundGame[] {
   return [...byId.values()].slice(0, SHOWN);
 }
 
+/** Resultados en el orden de relevancia de RAWG. */
+export async function fetchGames(query: string, count: number, signal?: AbortSignal): Promise<RawgGame[]> {
+  const params = new URLSearchParams({ key: RAWG_KEY, search: query, page_size: String(count) });
+  const response = await fetch(`https://api.rawg.io/api/games?${params}`, { signal });
+  if (!response.ok) throw new Error(`RAWG respondió ${response.status}`);
+  return ((await response.json()) as { results: RawgGame[] }).results;
+}
+
 const cache = new Map<string, FoundGame[]>();
 
 export async function searchRawg(query: string, signal: AbortSignal): Promise<FoundGame[]> {
   const key = normalize(query);
   const known = cache.get(key);
   if (known) return known;
-  const params = new URLSearchParams({ key: RAWG_KEY, search: query, page_size: '40' });
-  const response = await fetch(`https://api.rawg.io/api/games?${params}`, { signal });
-  if (!response.ok) throw new Error(`RAWG respondió ${response.status}`);
-  const { results } = (await response.json()) as { results: RawgGame[] };
+  const results = await fetchGames(query, 40, signal);
+  rememberCovers(results);
   const found = rank(results, query);
   cache.set(key, found);
   return found;
