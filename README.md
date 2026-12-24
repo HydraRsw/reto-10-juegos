@@ -43,7 +43,7 @@ Requiere Node 24.12 o superior.
 npm install
 npm run dev         # sin configurar Firebase abre el modo demostración
 npm test            # lógica del reto
-npm run test:rules  # reglas de seguridad, con el emulador (requiere Java 21)
+npm run test:rules  # reglas de seguridad, con el emulador (requiere Java 25)
 npm run build
 ```
 
