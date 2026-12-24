@@ -1,0 +1,54 @@
+import type { CSSProperties } from 'react';
+import { CHALLENGE } from '../config';
+import { STATUS_LABEL, countDone, hash } from '../domain/challenge';
+import type { Entry, Player } from '../domain/types';
+
+interface Props {
+  player: Player;
+  shelf: Entry[];
+  canAdd: boolean;
+  onOpen: (id: string) => void;
+}
+
+function focusSearch() {
+  const input = document.getElementById('search');
+  input?.scrollIntoView({ block: 'center' });
+  input?.focus({ preventScroll: true });
+}
+
+export function Shelf({ player, shelf, canAdd, onOpen }: Props) {
+  const done = countDone(shelf);
+  const playing = shelf.filter((e) => e.status === 'playing').map((e) => e.title);
+  const gaps = Math.max(0, CHALLENGE.goal - shelf.length);
+
+  return (
+    <section className="shelf">
+      <div className="shelf-head">
+        <h2>{player.name}</h2>
+        <b>{done} de {CHALLENGE.goal}</b>
+        <span>
+          {done >= CHALLENGE.goal ? '¡Reto completo!' : playing.length ? `Jugando ${new Intl.ListFormat('es').format(playing)}` : 'Sin juego en curso'}
+        </span>
+      </div>
+      <div className="row">
+        {shelf.map((e) => {
+          const h = hash(e.game);
+          return (
+            <button key={e.id} className={`spine ${e.status} c${h % 8}`} style={{ height: `${80 + (h % 5) * 5}%` } as CSSProperties}
+              title={e.title} aria-label={`${e.title}, ${STATUS_LABEL[e.status]}`} onClick={() => onOpen(e.id)}>
+              <span>{e.title}</span>
+            </button>
+          );
+        })}
+        {Array.from({ length: gaps }, (_, i) =>
+          i === 0 && canAdd ? (
+            <button key={i} className="spine gap" aria-label="Elegir un juego" onClick={focusSearch}>+</button>
+          ) : (
+            <div key={i} className="spine gap" />
+          ),
+        )}
+      </div>
+      <div className="plank" />
+    </section>
+  );
+}

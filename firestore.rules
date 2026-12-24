@@ -1,0 +1,115 @@
+rules_version = '2';
+
+// Estas reglas las aplica el servidor de Google. Aunque alguien modifique la
+// página, no puede tocar lo de otro ni cambiar nada después del cierre.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1 de enero de 2027 y 1 de enero de 2028, 00:00 en Bogotá.
+    function started() { return request.time >= timestamp.value(1798779600000); }
+    function open() { return request.time < timestamp.value(1830315600000); }
+
+    function signedIn() { return request.auth != null; }
+    function mySlot() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data.slot;
+    }
+    function isPlayer() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && get(/databases/$(database)/documents/slots/$(mySlot())).data.uid == request.auth.uid;
+    }
+
+    // Los tres lugares. Lugar y miembro se crean juntos, uno por cuenta.
+    // Nadie puede cambiarlos ni borrarlos desde la página.
+    match /slots/{slot} {
+      allow read: if signedIn();
+      allow create: if signedIn() && open()
+        && slot in ['p1', 'p2', 'p3']
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 20
+        && getAfter(/databases/$(database)/documents/members/$(request.auth.uid)).data.slot == slot;
+    }
+    match /members/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      function claims() {
+        return signedIn() && open()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['slot'])
+          && request.resource.data.slot in ['p1', 'p2', 'p3']
+          && !exists(/databases/$(database)/documents/slots/$(request.resource.data.slot))
+          && getAfter(/databases/$(database)/documents/slots/$(request.resource.data.slot)).data.uid == uid;
+      }
+      allow create: if claims();
+      // Solo quien perdió su lugar puede pedir otro.
+      allow update: if claims()
+        && (!exists(/databases/$(database)/documents/slots/$(resource.data.slot))
+          || get(/databases/$(database)/documents/slots/$(resource.data.slot)).data.uid != uid);
+    }
+
+    match /entries/{id} {
+      function validState(d) {
+        return d.note is string && d.note.size() <= 500
+          && d.finishedOn is string
+          && (
+            (d.status in ['todo', 'playing'] && d.finishedOn == '')
+            || (d.status == 'done' && started()
+                && d.finishedOn.matches('2027-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])'))
+          );
+      }
+      function changed() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      // El dueño cambia su avance, salvo que el juego esté anulado.
+      function ownerEdits() {
+        return resource.data.player == mySlot()
+          && resource.data.voided == null
+          && changed().hasOnly(['status', 'finishedOn', 'note'])
+          && validState(request.resource.data);
+      }
+      function validVoid(v) {
+        return v.keys().hasOnly(['reason', 'by', 'at'])
+          && v.by == mySlot()
+          && v.at == request.time
+          && v.reason is string && v.reason.size() > 0 && v.reason.size() <= 300;
+      }
+      // Los demás solo pueden anularlo o restaurarlo.
+      function othersJudge() {
+        return resource.data.player != mySlot()
+          && changed().hasOnly(['voided'])
+          && (request.resource.data.voided == null || validVoid(request.resource.data.voided));
+      }
+
+      allow read: if isPlayer();
+      allow create: if isPlayer() && open()
+        && request.resource.data.keys().hasOnly(
+          ['player', 'game', 'title', 'status', 'finishedOn', 'note', 'voided', 'createdAt'])
+        && request.resource.data.player == mySlot()
+        && request.resource.data.game is string
+        && id == mySlot() + '-' + request.resource.data.game
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80
+        && request.resource.data.voided == null
+        && request.resource.data.createdAt == request.time
+        && validState(request.resource.data);
+      allow update: if isPlayer() && open() && (ownerEdits() || othersJudge());
+      allow delete: if isPlayer() && open()
+        && resource.data.player == mySlot()
+        && resource.data.voided == null;
+    }
+
+    match /games/{id} {
+      allow read: if isPlayer();
+      allow create: if isPlayer() && open()
+        && request.resource.data.keys().hasOnly(['title', 'by'])
+        && request.resource.data.by == mySlot()
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 80;
+      allow delete: if isPlayer() && open() && resource.data.by == mySlot();
+    }
+  }
+}
